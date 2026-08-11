@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>ร้านวิทวัส กลการ — ใบเสร็จรับเงิน</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Sarabun',sans-serif;-webkit-tap-highlight-color:transparent}
+:root{--red:#8B0000;--red2:#c0392b;--red3:#7b0000;--bg:#f4f4f4;--card:#fff;--radius:16px}
+body{background:var(--bg);min-height:100vh;color:#1a1a1a}
+.screen{display:none;min-height:100vh;flex-direction:column}
+.screen.active{display:flex}
+
+/* ── Topbar ── */
+.topbar{background:var(--red3);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:12px;flex-shrink:0}
+.topbar h1{font-size:15px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar-sub{font-size:11px;color:#fca5a5;margin-top:1px}
+.icon-btn{background:none;border:none;color:#fff;cursor:pointer;padding:6px;border-radius:10px;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.icon-btn:hover{background:var(--red)}
+.icon-btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ── Tabs (step indicator) ── */
+.tabs{background:#fff;border-bottom:1px solid #eee;display:flex;flex-shrink:0;overflow-x:auto}
+.tabs button{flex:1;padding:12px 4px;font-size:11px;font-weight:700;border:none;background:none;cursor:pointer;color:#aaa;border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:4px;font-family:inherit}
+.tabs button.active{color:var(--red);border-bottom-color:var(--red)}
+.tab-num{width:20px;height:20px;border-radius:50%;background:#eee;color:#aaa;font-size:10px;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;transition:all .2s}
+.tabs button.active .tab-num{background:var(--red);color:#fff}
+.tabs button.done .tab-num{background:#16a34a;color:#fff}
+
+/* ── Scroll body ── */
+.scroll{flex:1;overflow-y:auto;padding:16px;padding-bottom:32px}
+.scroll::-webkit-scrollbar{width:0}
+
+/* ── Card ── */
+.card{background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.card-title{font-size:12px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px}
+
+/* ── Fields ── */
+.field{margin-bottom:12px}
+.field:last-child{margin-bottom:0}
+.field label{display:block;font-size:11px;font-weight:700;color:#999;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px}
+.field label .req{color:#ef4444;margin-left:2px}
+.field input,.field textarea,.field select{width:100%;border:1.5px solid #e5e7eb;border-radius:10px;padding:10px 12px;font-size:14px;font-family:inherit;color:#1a1a1a;background:#fff;outline:none;transition:border-color .2s,box-shadow .2s;resize:none}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(139,0,0,.08)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+
+/* ── Buttons ── */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px;border:none;border-radius:var(--radius);font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .15s;position:relative}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--red);color:#fff}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn-secondary{background:#fff;color:#444;border:1.5px solid #e5e7eb}
+.btn-dark{background:#374151;color:#fff}
+.btn-green{background:#16a34a;color:#fff}
+.btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn-dashed{width:100%;padding:12px;border:2px dashed #e5e7eb;border-radius:var(--radius);background:none;color:#aaa;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all .2s;font-family:inherit}
+.btn-dashed:hover{border-color:var(--red);color:var(--red)}
+
+/* ── Total Box ── */
+.total-box{background:#fff5f5;border:1.5px solid #fecaca;border-radius:var(--radius);padding:16px;text-align:center;margin-top:4px}
+.total-box .label{font-size:11px;color:#aaa;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.total-box .amount{font-size:26px;font-weight:700;color:var(--red);line-height:1.1}
+.total-box .thai{font-size:11px;color:#aaa;margin-top:3px}
+
+/* ── Login ── */
+#screen-login{background:linear-gradient(150deg,#6b0000,#c0392b);align-items:center;justify-content:center;padding:20px}
+.login-box{background:#fff;border-radius:24px;padding:24px;width:100%;max-width:360px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.login-logo{text-align:center;margin-bottom:24px}
+.login-logo .emoji{font-size:48px;margin-bottom:8px}
+.login-logo h1{font-size:20px;font-weight:700;color:var(--red);line-height:1.2}
+.login-logo p{font-size:12px;color:#aaa;margin-top:4px}
+.login-label{font-size:10px;font-weight:700;color:#bbb;text-transform:uppercase;letter-spacing:.08em;text-align:center;margin-bottom:10px}
+.user-btn{width:100%;display:flex;align-items:center;gap:12px;padding:10px 12px;border:2px solid #f0f0f0;border-radius:14px;background:#fff;cursor:pointer;text-align:left;transition:all .15s;margin-bottom:8px;font-family:inherit}
+.user-btn:hover{border-color:var(--red);background:#fff8f8}
+.avatar{width:44px;height:44px;border-radius:50%;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;flex-shrink:0}
+.user-btn .name{font-size:13px;font-weight:700;color:#1a1a1a}
+.user-btn .role{font-size:11px;color:#aaa;margin-top:1px}
+.login-add{display:flex;gap:8px;margin-top:4px}
+.login-add input{flex:1;border:1.5px solid #e5e7eb;border-radius:10px;padding:10px 12px;font-size:13px;font-family:inherit;outline:none}
+.login-add input:focus{border-color:var(--red)}
+.login-add .add-ok{width:40px;height:40px;background:var(--red);color:#fff;border:none;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.login-add .add-ok svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.login-add .add-cancel{width:40px;height:40px;background:#f3f4f6;color:#888;border:none;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.login-add .add-cancel svg{width:16px;height:16px;stroke:#888;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ── Home ── */
+.home-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px;padding-bottom:0}
+.action-card{border-radius:20px;padding:20px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;border:none;font-family:inherit;transition:all .15s}
+.action-card:active{transform:scale(.96)}
+.action-card svg{width:36px;height:36px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.action-card span{font-size:13px;font-weight:700}
+.action-primary{background:var(--red);color:#fff;box-shadow:0 4px 16px rgba(139,0,0,.3)}
+.action-secondary{background:#fff;color:#444;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.action-secondary svg{color:var(--red)}
+.section-header{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 10px}
+.section-header h2{font-size:13px;font-weight:700;color:#666}
+.sync-btn{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--red);border:1px solid #e5e7eb;background:#fff;padding:6px 10px;border-radius:10px;cursor:pointer;font-family:inherit;transition:all .15s}
+.sync-btn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.receipt-row{background:#fff;border-radius:14px;padding:12px;margin:0 16px 8px;box-shadow:0 1px 3px rgba(0,0,0,.06);display:flex;align-items:center;gap:10px;cursor:pointer}
+.receipt-row .meta{flex:1;min-width:0}
+.receipt-no{font-size:10px;font-weight:700;color:var(--red);background:#fff5f5;padding:2px 8px;border-radius:20px;display:inline-block;margin-bottom:3px}
+.receipt-name{font-size:13px;font-weight:700;color:#1a1a1a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.receipt-sub{display:flex;align-items:center;justify-content:space-between;margin-top:2px}
+.receipt-date{font-size:11px;color:#aaa}
+.receipt-amount{font-size:12px;font-weight:700;color:var(--red)}
+.receipt-issuer{font-size:10px;color:#ccc;margin-top:1px}
+.print-btn{padding:8px;color:#ccc;border:none;background:none;cursor:pointer;border-radius:10px;transition:all .15s;flex-shrink:0}
+.print-btn:hover{color:var(--red);background:#fff5f5}
+.print-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.empty-state{text-align:center;padding:48px 24px;color:#ccc}
+.empty-state svg{width:60px;height:60px;stroke:currentColor;fill:none;stroke-width:1;stroke-linecap:round;stroke-linejoin:round;opacity:.3;margin:0 auto 12px;display:block}
+.empty-state p{font-size:13px}
+.see-all{text-align:center;padding:10px;font-size:12px;color:var(--red);font-weight:700;cursor:pointer;background:none;border:none;font-family:inherit;width:100%}
+
+/* ── Item card in Create ── */
+.item-card{background:#fff;border-radius:var(--radius);padding:14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.item-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.item-header span{font-size:12px;font-weight:700;color:#666}
+.item-subtotal{text-align:right;font-size:13px;font-weight:700;color:var(--red);margin-top:8px}
+.del-btn{background:none;border:none;color:#ddd;cursor:pointer;padding:4px;transition:color .15s}
+.del-btn:hover{color:#ef4444}
+.del-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ── Success screen ── */
+.success-icon{width:80px;height:80px;background:#dcfce7;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px}
+.success-icon svg{width:40px;height:40px;stroke:#16a34a;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.success-card{background:#fff;border-radius:24px;padding:32px 24px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.06);margin-bottom:12px}
+
+/* ── History ── */
+.search-bar{padding:12px 16px 8px;flex-shrink:0}
+.search-bar input{width:100%;border:1.5px solid #e5e7eb;border-radius:var(--radius);padding:10px 14px;font-size:14px;font-family:inherit;outline:none;background:#fff;transition:border-color .2s}
+.search-bar input:focus{border-color:var(--red)}
+.receipt-list{flex:1;overflow-y:auto;padding:0 16px 24px}
+.receipt-list::-webkit-scrollbar{width:0}
+.receipt-detail .topbar .badge{font-size:11px;background:rgba(255,255,255,.2);padding:4px 10px;border-radius:20px}
+.detail-header{background:var(--red3);color:#fff;padding:20px 16px}
+.detail-header .no{font-size:11px;color:#fca5a5;margin-bottom:4px;font-weight:600}
+.detail-header .num{font-size:22px;font-weight:700}
+.detail-header .date{font-size:13px;color:#fca5a5;margin-top:2px}
+.detail-section{padding:0 16px}
+.detail-label{font-size:10px;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;margin-top:14px}
+.detail-customer{font-size:14px;font-weight:700;color:#1a1a1a}
+.detail-text{font-size:12px;color:#666;margin-top:2px}
+.items-table{border-radius:12px;overflow:hidden;border:1px solid #f0f0f0;margin-top:6px}
+.items-table .row{padding:10px 12px;display:flex;gap:10px;border-bottom:1px solid #f8f8f8}
+.items-table .row:last-child{border-bottom:none}
+.items-table .row .desc{flex:1;font-size:12px;color:#444}
+.items-table .row .right{text-align:right;flex-shrink:0}
+.items-table .row .qty-unit{font-size:10px;color:#aaa}
+.items-table .row .amount{font-size:13px;font-weight:700;color:#1a1a1a}
+
+/* ── Settings ── */
+.settings-tabs{display:flex;background:#fff;border-bottom:1px solid #eee;overflow-x:auto;flex-shrink:0}
+.settings-tabs button{flex-shrink:0;padding:12px 14px;font-size:12px;font-weight:700;border:none;background:none;cursor:pointer;color:#aaa;border-bottom:2px solid transparent;transition:all .2s;font-family:inherit}
+.settings-tabs button.active{color:var(--red);border-bottom-color:var(--red)}
+.gas-info{background:#fffbeb;border:1.5px solid #fcd34d;border-radius:var(--radius);padding:14px;margin-bottom:12px}
+.gas-info p{font-size:12px;color:#92400e;line-height:1.8}
+.gas-info strong{font-weight:700}
+.connected-badge{display:flex;align-items:center;gap:4px;font-size:11px;color:#16a34a;font-weight:700;margin-top:8px}
+.connected-badge svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.user-item{background:#fff;border-radius:14px;padding:10px 12px;margin-bottom:8px;display:flex;align-items:center;gap:10px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.user-item .name{font-size:13px;font-weight:700;flex:1}
+.user-item .role-tag{font-size:10px;color:#aaa}
+
+/* ── Toast ── */
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:10px 18px;border-radius:24px;font-size:13px;font-weight:700;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.2);z-index:9999;white-space:nowrap;display:flex;align-items:center;gap:6px;transition:all .25s;pointer-events:none}
+.toast.ok{background:#16a34a}
+.toast.warn{background:#f59e0b}
+.toast.err{background:#ef4444}
+.toast svg{width:14px;height:14px;stroke:#fff;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.toast.hide{opacity:0;top:8px}
+
+/* ── Spinner ── */
+.spin{animation:spin .7s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--red3)}
+.loading-screen svg{width:40px;height:40px;stroke:#fca5a5;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+@media print{.no-print{display:none!important}}
+</style>
+</head>
+<body>
+
+<!-- Toast -->
+<div id="toast" class="toast hide"></div>
+
+<!-- LOGIN -->
+<div id="screen-login" class="screen active">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="emoji">💧</div>
+      <h1>ร้านวิทวัส กลการ</h1>
+      <p>ระบบออกใบเสร็จรับเงินอิเล็กทรอนิกส์</p>
+    </div>
+    <div class="login-label">เลือกผู้ออกใบเสร็จ</div>
+    <div id="user-list"></div>
+    <div id="add-user-row">
+      <button class="btn-dashed" onclick="showAddUser()">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        เพิ่มผู้ใช้งาน
+      </button>
+    </div>
+    <div id="add-user-form" class="login-add" style="display:none">
+      <input id="new-user-name" placeholder="ชื่อ-นามสกุล" onkeydown="if(event.key==='Enter')doAddUser()">
+      <button class="add-ok" onclick="doAddUser()"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></button>
+      <button class="add-cancel" onclick="hideAddUser()"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<!-- HOME -->
+<div id="screen-home" class="screen">
+  <div class="topbar">
+    <div style="flex:1">
+      <div id="home-co-name" style="font-size:15px;font-weight:700"></div>
+      <div id="home-user" class="topbar-sub"></div>
+    </div>
+    <button class="icon-btn" onclick="go('settings')" title="ตั้งค่า">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+    <button class="icon-btn" onclick="logout()" title="ออกจากระบบ">
+      <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+    </button>
+  </div>
+  <div class="home-actions">
+    <button class="action-card action-primary" onclick="goCreate()">
+      <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <span>ออกใบเสร็จใหม่</span>
+    </button>
+    <button class="action-card action-secondary" onclick="go('history')">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>ประวัติใบเสร็จ</span>
+    </button>
+  </div>
+  <div class="section-header">
+    <h2 id="home-recent-title">ใบเสร็จล่าสุด</h2>
+    <button id="sync-btn" class="sync-btn" onclick="syncGas()" style="display:none">
+      <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3"/></svg> ซิงค์ GAS
+    </button>
+  </div>
+  <div id="home-list" style="padding-bottom:24px"></div>
+</div>
+
+<!-- CREATE -->
+<div id="screen-create" class="screen">
+  <div class="topbar">
+    <button class="icon-btn" onclick="go('home')">
+      <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <h1>ออกใบเสร็จรับเงิน</h1>
+  </div>
+  <div class="tabs">
+    <button id="tab0" class="active" onclick="toStep(0)"><span class="tab-num" id="tn0">1</span><span>ลูกค้า</span></button>
+    <button id="tab1" onclick="toStep(1)"><span class="tab-num" id="tn1">2</span><span>รายการ</span></button>
+    <button id="tab2"><span class="tab-num" id="tn2">3</span><span>ยืนยัน</span></button>
+  </div>
+  <!-- Step 0 -->
+  <div id="step0" class="scroll">
+    <div class="card"><div class="card-title">ข้อมูลทั่วไป</div>
+      <div class="field"><label>วันที่ <span class="req">*</span></label><input type="date" id="f-date"></div>
+      <div class="field"><label>รหัสลูกค้า (ถ้ามี)</label><input type="text" id="f-code" placeholder="เช่น AR-9475 บจก. XXXX"></div>
+    </div>
+    <div class="card"><div class="card-title">ข้อมูลลูกค้า</div>
+      <div class="field"><label>ชื่อลูกค้า / บริษัท <span class="req">*</span></label><input type="text" id="f-name" placeholder="ชื่อ-นามสกุล หรือชื่อบริษัท"></div>
+      <div class="field"><label>ที่อยู่</label><textarea id="f-addr" rows="2" placeholder="ที่อยู่สำหรับใบเสร็จ"></textarea></div>
+      <div class="grid2">
+        <div class="field"><label>เบอร์โทร</label><input type="tel" id="f-phone" placeholder="08x-xxxxxxx"></div>
+        <div class="field"><label>เลขภาษี</label><input type="text" id="f-tax" placeholder="13 หลัก"></div>
+      </div>
+    </div>
+    <div class="card"><div class="card-title">ข้อมูลการเจาะ</div>
+      <div class="field"><label>สถานที่เจาะ</label><input type="text" id="f-site" placeholder="เช่น อ่าวขนอม 22"></div>
+      <div class="field"><label>ประเภทบ่อ</label><input type="text" id="f-well" value="บ่อบาดาลขนาด 6/4 นิ้ว"></div>
+    </div>
+    <button class="btn btn-primary" id="btn-next0" onclick="goStep1()">ถัดไป: ใส่รายการ →</button>
+  </div>
+  <!-- Step 1 -->
+  <div id="step1" class="scroll" style="display:none">
+    <div id="items-container"></div>
+    <button class="btn-dashed" onclick="addItem()" style="margin-bottom:12px">
+      <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      เพิ่มรายการ
+    </button>
+    <div id="total-box-1" style="display:none"></div>
+    <div class="btn-row" style="margin-top:12px">
+      <button class="btn btn-secondary" onclick="toStep(0)">← กลับ</button>
+      <button class="btn btn-primary" id="btn-save" onclick="handleSave()">บันทึกใบเสร็จ</button>
+    </div>
+  </div>
+  <!-- Step 2 -->
+  <div id="step2" class="scroll" style="display:none">
+    <div class="success-card">
+      <div class="success-icon"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+      <h3 style="font-size:18px;font-weight:700;margin-bottom:8px;color:#1a1a1a">บันทึกสำเร็จ!</h3>
+      <div style="font-size:11px;color:#aaa;margin-bottom:4px">เลขที่ใบเสร็จ</div>
+      <div id="done-no" style="font-size:24px;font-weight:700;color:var(--red);margin-bottom:6px"></div>
+      <div id="done-name" style="font-size:14px;font-weight:700;color:#1a1a1a"></div>
+      <div id="done-amount" style="font-size:18px;font-weight:700;color:#444;margin-top:4px"></div>
+      <div id="done-by" style="font-size:11px;color:#aaa;margin-top:6px"></div>
+    </div>
+    <button class="btn btn-primary" style="font-size:15px;margin-bottom:10px" onclick="printDone()">
+      <svg viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      พิมพ์ / ดาวน์โหลด PDF
+    </button>
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="goCreate()">ออกใหม่อีกใบ</button>
+      <button class="btn btn-dark" onclick="go('home')">หน้าหลัก</button>
+    </div>
+  </div>
+</div>
+
+<!-- HISTORY -->
+<div id="screen-history" class="screen">
+  <div class="topbar">
+    <button class="icon-btn" onclick="go('home')"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+    <h1 id="hist-title">ประวัติใบเสร็จ</h1>
+    <button id="hist-sync" class="icon-btn" onclick="syncGas()" style="display:none">
+      <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3"/></svg>
+    </button>
+  </div>
+  <div class="search-bar"><input type="text" id="search-q" placeholder="🔍 ค้นหาชื่อ, เลขที่, สถานที่..." oninput="renderHistory()"></div>
+  <div id="hist-list" class="receipt-list"></div>
+</div>
+
+<!-- RECEIPT DETAIL -->
+<div id="screen-detail" class="screen">
+  <div class="topbar">
+    <button class="icon-btn" onclick="go('history')"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+    <h1 id="detail-no"></h1>
+    <button class="icon-btn" onclick="printDoneById()" title="พิมพ์">
+      <svg viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+    </button>
+  </div>
+  <div class="scroll" id="detail-body"></div>
+</div>
+
+<!-- SETTINGS -->
+<div id="screen-settings" class="screen">
+  <div class="topbar">
+    <button class="icon-btn" onclick="go('home')"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+    <h1>ตั้งค่าระบบ</h1>
+  </div>
+  <div class="settings-tabs">
+    <button class="active" onclick="setTab(0,this)">🔗 GAS</button>
+    <button onclick="setTab(1,this)">🏪 ร้านค้า</button>
+    <button onclick="setTab(2,this)">🏦 ธนาคาร</button>
+    <button onclick="setTab(3,this)">👥 ผู้ใช้</button>
+  </div>
+  <div class="scroll">
+    <!-- GAS -->
+    <div id="stab0">
+      <div class="gas-info">
+        <p><strong>📋 วิธีติดตั้ง Google Apps Script</strong><br>
+        1. เปิด Google Sheets ใหม่<br>
+        2. Extensions → Apps Script<br>
+        3. วางโค้ด gas_backend.gs แล้วบันทึก<br>
+        4. Deploy → New deployment → Web app<br>
+        5. Execute as: <strong>Me</strong> / Access: <strong>Anyone</strong><br>
+        6. คัดลอก URL → วางด้านล่าง</p>
+      </div>
+      <div class="card"><div class="card-title">Google Apps Script Web App URL</div>
+        <div class="field"><textarea id="s-gas" rows="3" style="font-size:11px" placeholder="https://script.google.com/macros/s/.../exec"></textarea></div>
+        <button class="btn btn-primary" onclick="saveGasUrl()">บันทึก URL</button>
+        <div id="gas-connected" class="connected-badge" style="display:none">
+          <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> เชื่อมต่อ GAS แล้ว
+        </div>
+      </div>
+    </div>
+    <!-- Company -->
+    <div id="stab1" style="display:none">
+      <div class="card"><div class="card-title">ข้อมูลร้านค้า (แสดงในใบเสร็จ)</div>
+        <div class="field"><label>ชื่อร้าน</label><input type="text" id="s-co-name"></div>
+        <div class="field"><label>คำอธิบาย</label><input type="text" id="s-co-tag"></div>
+        <div class="field"><label>ที่อยู่</label><textarea id="s-co-addr" rows="2"></textarea></div>
+        <div class="field"><label>โทรศัพท์</label><input type="text" id="s-co-phone"></div>
+        <button class="btn btn-primary" onclick="saveCompany()">บันทึกข้อมูลร้านค้า</button>
+      </div>
+    </div>
+    <!-- Bank -->
+    <div id="stab2" style="display:none">
+      <div class="card"><div class="card-title">ข้อมูลบัญชีธนาคาร (แสดงในใบเสร็จ)</div>
+        <div class="field"><label>ชื่อบัญชี</label><input type="text" id="s-bk-owner"></div>
+        <div class="field"><label>ธนาคาร</label><input type="text" id="s-bk-bank"></div>
+        <div class="field"><label>สาขา</label><input type="text" id="s-bk-branch"></div>
+        <div class="field"><label>เลขบัญชี</label><input type="text" id="s-bk-acct"></div>
+        <div class="field"><label>เบอร์พร้อมเพย์</label><input type="text" id="s-bk-pp"></div>
+        <div class="field"><label>ชื่อบัญชีพร้อมเพย์</label><input type="text" id="s-bk-ppname"></div>
+        <button class="btn btn-primary" onclick="saveBank()">บันทึกข้อมูลธนาคาร</button>
+      </div>
+    </div>
+    <!-- Users -->
+    <div id="stab3" style="display:none">
+      <div id="settings-user-list"></div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <input type="text" id="s-new-user" placeholder="ชื่อ-นามสกุล ผู้ใช้ใหม่" style="flex:1;border:1.5px solid #e5e7eb;border-radius:10px;padding:10px 12px;font-size:13px;font-family:inherit;outline:none" onkeydown="if(event.key==='Enter')settingsAddUser()">
+        <button class="btn btn-primary" style="width:auto;padding:10px 18px" onclick="settingsAddUser()">เพิ่ม</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── State ─────────────────────────────────────────────────────────────────
+const DEF_CO = { name:'ร้านวิทวัส กลการ', tagline:'บริการเจาะบ่อบาดาล เป่าล้างบ่อบาดาล ติดตั้งระบบบ่อบาดาลครบวงจร', address:'เลขที่ 1 หมู่ 6 ตำบลทุ่งใส อำเภอสิชล จังหวัดนครศรีธรรมราช 80120', phone:'083-1058422' };
+const DEF_BK = { owner:'ร้านวิทวัส กลการ โดยนายวิทวัส ดาด่วน', bank:'กรุงไทย', branch:'สิชล', acct:'983-5-36984-4', pp:'0831058422', ppName:'นายวิทวัส ดาด่วน' };
+const DEF_US = [{ id:'1', name:'นายวิทวัส ดาด่วน', role:'admin' }];
+
+let S = {
+  user: null,
+  users: load('users') || DEF_US,
+  co: load('company') || DEF_CO,
+  bk: load('bank') || DEF_BK,
+  gasUrl: load('gasUrl') || '',
+  receipts: load('receipts') || [],
+  items: [{ desc:'ค่าจ้างงานเจาะบ่อบาดาลพร้อมติดตั้งอุปกรณ์ (ยอดชำระคงเหลือ)', qty:'1', unit:'บ่อ', price:'' }],
+  doneReceipt: null,
+  viewReceipt: null,
+  sTab: 0,
+};
+
+// ─── Storage ──────────────────────────────────────────────────────────────
+function load(k) { try { const v=localStorage.getItem(k); return v?JSON.parse(v):null; } catch(e){return null;} }
+function save(k,v) { try { localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v)); } catch(e){} }
+
+// ─── Utils ────────────────────────────────────────────────────────────────
+const MF=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const MS=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const toD=s=>{const d=s?new Date(s+'T12:00:00'):new Date();return d;};
+const fmtD=s=>{const d=toD(s);return`${d.getDate()} ${MF[d.getMonth()]} ${d.getFullYear()+543}`;};
+const fmtS=s=>{const d=toD(s);return`${d.getDate()}-${MS[d.getMonth()]}-${String(d.getFullYear()+543).slice(-2)}`;};
+const fmtM=n=>Number(n||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const calcT=items=>(items||[]).reduce((s,i)=>s+(+i.qty||0)*(+i.price||0),0);
+
+function thaiNum(n){
+  const N=parseFloat(n);
+  if(!N||isNaN(N))return'ศูนย์บาทถ้วน';
+  const dg=['','หนึ่ง','สอง','สาม','สี่','ห้า','หก','เจ็ด','แปด','เก้า'];
+  const ps=['','สิบ','ร้อย','พัน','หมื่น','แสน'];
+  function blk(x){if(!x)return'';const s=String(x),l=s.length;let r='';for(let i=0;i<l;i++){const d=+s[i],p=l-1-i;if(!d)continue;if(p===1)r+=d===1?'สิบ':d===2?'ยี่สิบ':dg[d]+'สิบ';else if(p===0&&d===1&&l>1)r+='เอ็ด';else r+=dg[d]+(p?ps[p]:'');}return r;}
+  const int=Math.floor(N),dec=Math.round((N-int)*100);let r='';
+  if(Math.floor(int/1e6))r+=blk(Math.floor(int/1e6))+'ล้าน';
+  if(int%1e6)r+=blk(int%1e6);r+='บาท';
+  return r+(!dec?'ถ้วน':blk(dec)+'สตางค์');
+}
+
+function genNo(date,seq){
+  const d=toD(date);
+  const yy=String(d.getFullYear()+543).slice(-2);
+  const mm=String(d.getMonth()+1).padStart(2,'0');
+  return`RC${yy}${mm}${String(seq).padStart(4,'0')}`;
+}
+
+// ─── Toast ────────────────────────────────────────────────────────────────
+let toastTimer;
+function notify(msg,type='ok'){
+  const el=document.getElementById('toast');
+  el.className=`toast ${type}`;
+  el.innerHTML=`${type==='err'?'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>':'<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>'}${msg}`;
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.add('hide'),3000);
+}
+
+// ─── Screens ──────────────────────────────────────────────────────────────
+function go(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  if(name==='home')renderHome();
+  if(name==='history'){document.getElementById('search-q').value='';renderHistory();}
+  if(name==='settings')initSettings();
+}
+
+// ─── Login ────────────────────────────────────────────────────────────────
+function renderLogin(){
+  const el=document.getElementById('user-list');
+  el.innerHTML=S.users.map(u=>`
+    <button class="user-btn" onclick="login('${u.id}')">
+      <div class="avatar">${u.name.charAt(0)}</div>
+      <div><div class="name">${e(u.name)}</div><div class="role">${u.role==='admin'?'ผู้ดูแลระบบ':'ผู้ออกใบเสร็จ'}</div></div>
+    </button>`).join('');
+}
+function login(id){const u=S.users.find(x=>x.id===id);if(!u)return;S.user=u;go('home');}
+function logout(){S.user=null;go('login');}
+function showAddUser(){document.getElementById('add-user-row').style.display='none';document.getElementById('add-user-form').style.display='flex';document.getElementById('new-user-name').focus();}
+function hideAddUser(){document.getElementById('add-user-row').style.display='';document.getElementById('add-user-form').style.display='none';}
+function doAddUser(){
+  const nm=document.getElementById('new-user-name').value.trim();
+  if(!nm)return;
+  S.users.push({id:Date.now()+'',name:nm,role:'user'});
+  save('users',S.users);
+  document.getElementById('new-user-name').value='';
+  hideAddUser();renderLogin();notify('เพิ่มผู้ใช้งานแล้ว');
+}
+
+// ─── Home ─────────────────────────────────────────────────────────────────
+function renderHome(){
+  document.getElementById('home-co-name').textContent=S.co.name;
+  document.getElementById('home-user').textContent=S.user?.name||'';
+  const syncBtn=document.getElementById('sync-btn');
+  syncBtn.style.display=S.gasUrl?'flex':'none';
+  const recent=S.receipts.slice(0,5);
+  const el=document.getElementById('home-list');
+  document.getElementById('home-recent-title').textContent=`ใบเสร็จล่าสุด${S.receipts.length?' ('+S.receipts.length+')':''}`;
+  if(!recent.length){
+    el.innerHTML=`<div class="empty-state"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><p>ยังไม่มีใบเสร็จ<br>กด "ออกใบเสร็จใหม่" เพื่อเริ่มต้น</p></div>`;
+    return;
+  }
+  el.innerHTML=recent.map(r=>receiptRowHTML(r)).join('')+
+    (S.receipts.length>5?`<button class="see-all" onclick="go('history')">ดูทั้งหมด ${S.receipts.length} รายการ →</button>`:'');
+}
+
+function receiptRowHTML(r){
+  return`<div class="receipt-row" onclick="viewR('${r.receiptNo}')">
+    <div class="meta">
+      <span class="receipt-no">${e(r.receiptNo)}</span>
+      <div class="receipt-name">${e(r.custName)}</div>
+      <div class="receipt-sub">
+        <span class="receipt-date">${fmtD(r.date)}</span>
+        <span class="receipt-amount">฿${fmtM(calcT(r.items))}</span>
+      </div>
+      ${r.issuedBy?`<div class="receipt-issuer">ออกโดย: ${e(r.issuedBy)}</div>`:''}
+      ${r.drillSite?`<div class="receipt-issuer">${e(r.drillSite)}</div>`:''}
+    </div>
+    <button class="print-btn" onclick="event.stopPropagation();printR('${r.receiptNo}')">
+      <svg viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+    </button>
+  </div>`;
+}
+
+// ─── Create ───────────────────────────────────────────────────────────────
+function goCreate(){
+  const today=new Date().toISOString().split('T')[0];
+  document.getElementById('f-date').value=today;
+  document.getElementById('f-code').value='';
+  document.getElementById('f-name').value='';
+  document.getElementById('f-addr').value='';
+  document.getElementById('f-phone').value='';
+  document.getElementById('f-tax').value='';
+  document.getElementById('f-site').value='';
+  document.getElementById('f-well').value='บ่อบาดาลขนาด 6/4 นิ้ว';
+  S.items=[{desc:'ค่าจ้างงานเจาะบ่อบาดาลพร้อมติดตั้งอุปกรณ์ (ยอดชำระคงเหลือ)',qty:'1',unit:'บ่อ',price:''}];
+  toStep(0);renderItems();go('create');
+}
+
+function toStep(n){
+  [0,1,2].forEach(i=>{
+    document.getElementById('step'+i).style.display=i===n?'flex':'none';
+    const t=document.getElementById('tab'+i);
+    t.className=i===n?'active':i<n?'done':'';
+    const tn=document.getElementById('tn'+i);
+    tn.textContent=i<n?'✓':i+1;
+  });
+}
+
+function goStep1(){
+  const name=document.getElementById('f-name').value.trim();
+  if(!name){notify('กรุณากรอกชื่อลูกค้า','warn');return;}
+  toStep(1);renderItems();
+}
+
+function renderItems(){
+  const c=document.getElementById('items-container');
+  c.innerHTML=S.items.map((item,i)=>`
+    <div class="item-card">
+      <div class="item-header">
+        <span>รายการที่ ${i+1}</span>
+        ${S.items.length>1?`<button class="del-btn" onclick="delItem(${i})"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>`:''}
+      </div>
+      <div class="field"><label>รายการ</label><textarea rows="2" placeholder="รายละเอียดงาน" onchange="S.items[${i}].desc=this.value;updTotal()">${e(item.desc)}</textarea></div>
+      <div class="grid3">
+        <div class="field"><label>จำนวน</label><input type="number" min="1" value="${e(item.qty)}" onchange="S.items[${i}].qty=this.value;updTotal();updItemSub(${i})"></div>
+        <div class="field"><label>หน่วย</label><input type="text" value="${e(item.unit)}" onchange="S.items[${i}].unit=this.value"></div>
+        <div class="field"><label>ราคา/หน่วย</label><input type="number" value="${e(item.price)}" placeholder="0" onchange="S.items[${i}].price=this.value;updTotal();updItemSub(${i})"></div>
+      </div>
+      ${(+item.qty||0)*(+item.price||0)>0?`<div class="item-subtotal" id="isub${i}">฿${fmtM((+item.qty||0)*(+item.price||0))}</div>`:`<div class="item-subtotal" id="isub${i}"></div>`}
+    </div>`).join('');
+  updTotal();
+}
+
+function updItemSub(i){
+  const el=document.getElementById('isub'+i);
+  if(!el)return;
+  const v=(+S.items[i].qty||0)*(+S.items[i].price||0);
+  el.textContent=v>0?'฿'+fmtM(v):'';
+}
+
+function updTotal(){
+  const total=calcT(S.items);
+  const tb=document.getElementById('total-box-1');
+  if(total>0){
+    tb.style.display='block';
+    tb.innerHTML=`<div class="total-box"><div class="label">รวมทั้งสิ้น</div><div class="amount">฿${fmtM(total)}</div><div class="thai">${thaiNum(total)}</div></div>`;
+  } else { tb.style.display='none'; }
+  const canSave=total>0&&S.items.every(i=>i.desc.trim());
+  document.getElementById('btn-save').disabled=!canSave;
+}
+
+function addItem(){S.items.push({desc:'',qty:'1',unit:'บ่อ',price:''});renderItems();}
+function delItem(i){if(S.items.length<=1)return;S.items.splice(i,1);renderItems();}
+
+async function handleSave(){
+  const btn=document.getElementById('btn-save');
+  btn.disabled=true;btn.innerHTML='<span class="spin">⟳</span> กำลังบันทึก...';
+  const data={
+    date:document.getElementById('f-date').value,
+    custCode:document.getElementById('f-code').value.trim(),
+    custName:document.getElementById('f-name').value.trim(),
+    custAddr:document.getElementById('f-addr').value.trim(),
+    custPhone:document.getElementById('f-phone').value.trim(),
+    custTax:document.getElementById('f-tax').value.trim(),
+    drillSite:document.getElementById('f-site').value.trim(),
+    wellType:document.getElementById('f-well').value.trim(),
+    items:JSON.parse(JSON.stringify(S.items)),
+    issuedBy:S.user?.name||'',
+    savedAt:new Date().toISOString(),
+  };
+  try{
+    const seqs=S.receipts.map(r=>+(r.receiptNo||'').slice(-4)||0);
+    const seq=(seqs.length?Math.max(...seqs):0)+1;
+    if(S.gasUrl){
+      try{
+        const res=await fetch(S.gasUrl,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'saveReceipt',data})});
+        const json=await res.json();
+        data.receiptNo=json.receiptNo||genNo(data.date,seq);
+      }catch(e){data.receiptNo=genNo(data.date,seq);notify('GAS ไม่พร้อมใช้งาน บันทึกเฉพาะท้องถิ่น','warn');}
+    } else {data.receiptNo=genNo(data.date,seq);}
+    const total=calcT(data.items);
+    S.receipts=[data,...S.receipts];
+    save('receipts',S.receipts.slice(0,500));
+    S.doneReceipt=data;
+    document.getElementById('done-no').textContent=data.receiptNo;
+    document.getElementById('done-name').textContent=data.custName;
+    document.getElementById('done-amount').textContent='฿'+fmtM(total);
+    document.getElementById('done-by').textContent='ออกโดย: '+(data.issuedBy||'');
+    toStep(2);notify('บันทึกใบเสร็จสำเร็จ ✓');
+  }catch(err){notify('เกิดข้อผิดพลาด: '+err.message,'err');}
+  finally{btn.disabled=false;btn.innerHTML='บันทึกใบเสร็จ';}
+}
+
+// ─── Print ────────────────────────────────────────────────────────────────
+function printDone(){if(S.doneReceipt)printReceiptObj(S.doneReceipt);}
+function printDoneById(){if(S.viewReceipt)printReceiptObj(S.viewReceipt);}
+function printR(no){const r=S.receipts.find(x=>x.receiptNo===no);if(r)printReceiptObj(r);}
+
+function printReceiptObj(r){
+  const w=window.open('','_blank');
+  if(!w){notify('โปรดอนุญาต Pop-up เพื่อพิมพ์','warn');return;}
+  w.document.write(buildReceiptHTML(r));w.document.close();
+}
+
+function buildReceiptHTML(r){
+  const total=calcT(r.items||[]);
+  const rows=[...(r.items||[])];
+  while(rows.length<8)rows.push(null);
+  const R='#8B0000',T='#c0392b';
+  const td=(st='',val='')=>`<td style="padding:7px 8px;border:1px solid #ddd;${st}">${val}</td>`;
+  return`<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8">
+<title>ใบเสร็จ ${r.receiptNo||''}</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>*{font-family:'Sarabun',sans-serif;box-sizing:border-box;margin:0;padding:0}body{background:#fff;color:#000}
+@page{size:A4;margin:12mm}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>
+</head><body><div style="max-width:760px;margin:0 auto;padding:20px;font-size:13.5px">
+<div style="text-align:right;margin-bottom:8px;font-size:12.5px;line-height:1.8"><strong>เลขที่ : ${r.receiptNo||'(รอบันทึก)'}</strong><br><strong>วันที่ : ${fmtD(r.date)}</strong></div>
+<div style="text-align:center;margin-bottom:14px"><h1 style="font-size:24px;font-weight:700;color:${R}">ใบเสร็จรับเงินอิเล็กทรอนิกส์</h1><p style="font-size:14px;color:#666">(Electronic Receipt)</p></div>
+<div style="border:2px solid ${R};border-radius:6px;overflow:hidden;margin-bottom:10px"><div style="background:${R};color:#fff;padding:5px 12px;font-weight:600;font-size:12px">ข้อมูลผู้รับเงิน</div>
+<div style="padding:10px;text-align:center"><h2 style="font-size:20px;font-weight:700;color:${R}">${S.co.name}</h2><p style="font-size:11px;color:${R};font-style:italic;margin:2px 0">${S.co.tagline}</p><p style="font-size:12px">${S.co.address} โทร. ${S.co.phone}</p></div></div>
+<div style="border:2px solid ${R};border-radius:6px;overflow:hidden;margin-bottom:10px"><div style="background:${R};color:#fff;padding:5px 12px;font-weight:600;font-size:12px">ข้อมูลลูกค้า</div>
+<div style="padding:10px;font-size:12.5px"><div style="display:flex;justify-content:space-between;margin-bottom:3px"><span>ชื่อลูกค้า : <strong>${r.custCode?r.custCode+' ':''}${r.custName}</strong></span><span>ประเภทบ่อ : ${r.wellType||''}</span></div>
+<p style="margin-bottom:3px">ที่อยู่ : ${r.custAddr||''}</p><p style="margin-bottom:3px">เบอร์โทรศัพท์ : ${r.custPhone||''}${r.custTax?' &nbsp; เลขผู้เสียภาษี '+r.custTax:''}</p><p>สถานที่เจาะ : ${r.drillSite||''}</p></div></div>
+<table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr style="background:${T};color:#fff">
+<th style="padding:7px 6px;text-align:center;border:1px solid #ccc;width:36px">ลำดับ</th><th style="padding:7px 6px;text-align:left;border:1px solid #ccc">รายการ</th>
+<th style="padding:7px 6px;text-align:center;border:1px solid #ccc;width:55px">จำนวน</th><th style="padding:7px 6px;text-align:center;border:1px solid #ccc;width:48px">หน่วย</th>
+<th style="padding:7px 6px;text-align:right;border:1px solid #ccc;width:110px">ราคาต่อหน่วย<br>(บาท)</th><th style="padding:7px 6px;text-align:right;border:1px solid #ccc;width:110px">จำนวนเงิน<br>(บาท)</th>
+</tr></thead><tbody>${rows.map((item,i)=>item?`<tr>${td('text-align:center',i+1)}${td('',item.desc||'')}${td('text-align:center',item.qty||'')}${td('text-align:center',item.unit||'')}${td('text-align:right',item.price?fmtM(item.price):'')}${td('text-align:right',fmtM((+item.qty||0)*(+item.price||0)))}</tr>`:`<tr>${td()}${td()}${td()}${td()}${td()}${td('','&nbsp;')}</tr>`).join('')}</tbody></table>
+<div style="display:flex;border:1px solid #ddd;border-top:none"><div style="flex:1;border-right:1px solid #ddd;overflow:hidden">
+<div style="background:${T};color:#fff;padding:6px 12px;font-weight:600;font-size:12px">ชำระเงินผ่านบัญชีธนาคาร</div>
+<div style="padding:10px"><p style="color:${R};font-weight:600;font-size:13px;margin-bottom:3px">${S.bk.owner}</p>
+<p style="font-size:11.5px;color:${R}">ธนาคาร : ${S.bk.bank} &nbsp; สาขา : ${S.bk.branch}</p>
+<p style="font-size:11.5px;color:${R}">เลขที่บัญชี : ${S.bk.acct}</p>
+<p style="font-size:11.5px;font-weight:600;color:${R}">หรือพร้อมเพย์ : ${S.bk.pp} ชื่อบัญชี : ${S.bk.ppName}</p></div></div>
+<div style="min-width:190px;padding:12px;text-align:right;display:flex;flex-direction:column;justify-content:center">
+<p style="font-weight:600;font-size:13px;margin-bottom:4px">รวมทั้งสิ้น</p>
+<p style="font-size:22px;font-weight:700;color:${R}">${fmtM(total)}</p>
+<p style="font-size:11px;color:#555;margin-top:3px">(${thaiNum(total)})</p></div></div>
+<div style="display:flex;justify-content:flex-end;margin-top:16px">
+<div style="border:1px solid #ddd;padding:12px 32px;text-align:center;border-radius:4px;min-width:190px">
+<p style="font-weight:600;margin-bottom:22px">ผู้รับเงิน</p>
+<div style="border-bottom:1px solid #aaa;margin-bottom:6px"></div>
+<p>(${r.issuedBy||S.bk.ppName})</p><p>${S.co.name}</p><p>${fmtS(r.date)}</p></div></div>
+</div><script>window.addEventListener('load',()=>setTimeout(()=>window.print(),700));<\/script></body></html>`;
+}
+
+// ─── History ──────────────────────────────────────────────────────────────
+function renderHistory(){
+  const syncBtn=document.getElementById('hist-sync');
+  syncBtn.style.display=S.gasUrl?'flex':'none';
+  document.getElementById('hist-title').textContent=`ประวัติใบเสร็จ (${S.receipts.length})`;
+  const q=document.getElementById('search-q').value.trim();
+  const list=S.receipts.filter(r=>!q||r.custName?.includes(q)||r.receiptNo?.includes(q)||(r.drillSite||'').includes(q));
+  const el=document.getElementById('hist-list');
+  if(!list.length){
+    el.innerHTML=`<div class="empty-state"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><p>${q?'ไม่พบผลลัพธ์':'ยังไม่มีใบเสร็จ'}</p></div>`;
+    return;
+  }
+  el.innerHTML=list.map(r=>`
+    <div class="receipt-row" style="margin-left:0;margin-right:0;margin-bottom:8px" onclick="viewR('${r.receiptNo}')">
+      <div class="meta">
+        <span class="receipt-no">${e(r.receiptNo)}</span><span style="font-size:10px;color:#aaa;margin-left:6px">${fmtD(r.date)}</span>
+        <div class="receipt-name">${e(r.custName)}</div>
+        <div class="receipt-sub"><span class="receipt-date">${r.drillSite?e(r.drillSite):''}</span><span class="receipt-amount">฿${fmtM(calcT(r.items))}</span></div>
+        ${r.issuedBy?`<div class="receipt-issuer">ออกโดย: ${e(r.issuedBy)}</div>`:''}
+      </div>
+      <button class="print-btn" onclick="event.stopPropagation();printR('${r.receiptNo}')">
+        <svg viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      </button>
+    </div>`).join('');
+}
+
+function viewR(no){
+  const r=S.receipts.find(x=>x.receiptNo===no);if(!r)return;
+  S.viewReceipt=r;
+  document.getElementById('detail-no').textContent=r.receiptNo;
+  const total=calcT(r.items||[]);
+  document.getElementById('detail-body').innerHTML=`
+    <div class="detail-header">
+      <div class="no">เลขที่ใบเสร็จ</div>
+      <div class="num">${e(r.receiptNo)}</div>
+      <div class="date">${fmtD(r.date)}</div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-label">ลูกค้า</div>
+      <div class="detail-customer">${e(r.custName)}</div>
+      ${r.custAddr?`<div class="detail-text">${e(r.custAddr)}</div>`:''}
+      ${r.custPhone?`<div class="detail-text">${e(r.custPhone)}</div>`:''}
+      ${r.custTax?`<div class="detail-text">เลขภาษี: ${e(r.custTax)}</div>`:''}
+      ${r.drillSite?`<div class="detail-label">สถานที่เจาะ</div><div class="detail-text">${e(r.drillSite)}</div>`:''}
+      <div class="detail-label">รายการ</div>
+      <div class="items-table">
+        ${(r.items||[]).map(item=>`
+          <div class="row">
+            <div class="desc">${e(item.desc)}</div>
+            <div class="right"><div class="qty-unit">${item.qty} ${e(item.unit)} × ฿${fmtM(item.price)}</div><div class="amount">฿${fmtM((+item.qty||0)*(+item.price||0))}</div></div>
+          </div>`).join('')}
+      </div>
+      <div class="total-box" style="margin-top:12px;margin-bottom:4px">
+        <div class="label">รวมทั้งสิ้น</div>
+        <div class="amount">฿${fmtM(total)}</div>
+        <div class="thai">${thaiNum(total)}</div>
+      </div>
+      ${r.issuedBy?`<p style="text-align:center;font-size:11px;color:#aaa;padding-bottom:8px">ออกโดย: ${e(r.issuedBy)}</p>`:''}
+    </div>`;
+  go('detail');
+}
+
+// ─── GAS ─────────────────────────────────────────────────────────────────
+async function syncGas(){
+  if(!S.gasUrl){notify('กรุณาตั้งค่า GAS URL ก่อน','warn');return;}
+  try{
+    const res=await fetch(S.gasUrl+'?action=getReceipts');
+    const json=await res.json();
+    if(json.data){S.receipts=json.data;save('receipts',json.data);notify(`โหลด ${json.data.length} รายการจาก GAS`);renderHome();}
+  }catch(e){notify('เชื่อมต่อ GAS ล้มเหลว','err');}
+}
+
+// ─── Settings ────────────────────────────────────────────────────────────
+function initSettings(){
+  S.sTab=0;
+  document.getElementById('s-gas').value=S.gasUrl||'';
+  document.getElementById('gas-connected').style.display=S.gasUrl?'flex':'none';
+  document.getElementById('s-co-name').value=S.co.name||'';
+  document.getElementById('s-co-tag').value=S.co.tagline||'';
+  document.getElementById('s-co-addr').value=S.co.address||'';
+  document.getElementById('s-co-phone').value=S.co.phone||'';
+  document.getElementById('s-bk-owner').value=S.bk.owner||'';
+  document.getElementById('s-bk-bank').value=S.bk.bank||'';
+  document.getElementById('s-bk-branch').value=S.bk.branch||'';
+  document.getElementById('s-bk-acct').value=S.bk.acct||'';
+  document.getElementById('s-bk-pp').value=S.bk.pp||'';
+  document.getElementById('s-bk-ppname').value=S.bk.ppName||'';
+  renderSettingsUsers();
+}
+function setTab(n,btn){
+  [0,1,2,3].forEach(i=>{document.getElementById('stab'+i).style.display=i===n?'block':'none';});
+  document.querySelectorAll('.settings-tabs button').forEach((b,i)=>b.className=i===n?'active':'');
+  S.sTab=n;
+}
+function saveGasUrl(){S.gasUrl=document.getElementById('s-gas').value.trim();save('gasUrl',S.gasUrl);document.getElementById('gas-connected').style.display=S.gasUrl?'flex':'none';notify('บันทึก URL แล้ว');}
+function saveCompany(){S.co={name:document.getElementById('s-co-name').value,tagline:document.getElementById('s-co-tag').value,address:document.getElementById('s-co-addr').value,phone:document.getElementById('s-co-phone').value};save('company',S.co);notify('บันทึกข้อมูลร้านค้าแล้ว');}
+function saveBank(){S.bk={owner:document.getElementById('s-bk-owner').value,bank:document.getElementById('s-bk-bank').value,branch:document.getElementById('s-bk-branch').value,acct:document.getElementById('s-bk-acct').value,pp:document.getElementById('s-bk-pp').value,ppName:document.getElementById('s-bk-ppname').value};save('bank',S.bk);notify('บันทึกข้อมูลธนาคารแล้ว');}
+function renderSettingsUsers(){
+  document.getElementById('settings-user-list').innerHTML=S.users.map(u=>`
+    <div class="user-item">
+      <div class="avatar" style="width:40px;height:40px;font-size:14px">${u.name.charAt(0)}</div>
+      <div style="flex:1"><div class="name">${e(u.name)}</div><div class="role-tag">${u.role==='admin'?'ผู้ดูแลระบบ':'ผู้ออกใบเสร็จ'}</div></div>
+      ${u.role!=='admin'?`<button onclick="delUser('${u.id}')" style="background:none;border:none;color:#ccc;cursor:pointer;padding:4px;transition:color .15s" onmouseover="this.style.color='#ef4444'" onmouseout="this.style.color='#ccc'">
+        <svg width="16" height="16" viewBox="0 0 24 24" style="stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+      </button>`:''}
+    </div>`).join('');
+}
+function settingsAddUser(){
+  const nm=document.getElementById('s-new-user').value.trim();
+  if(!nm)return;
+  S.users.push({id:Date.now()+'',name:nm,role:'user'});
+  save('users',S.users);document.getElementById('s-new-user').value='';
+  renderSettingsUsers();renderLogin();notify('เพิ่มผู้ใช้งานแล้ว');
+}
+function delUser(id){
+  S.users=S.users.filter(u=>u.id!==id);
+  save('users',S.users);renderSettingsUsers();renderLogin();notify('ลบผู้ใช้แล้ว');
+}
+
+// ─── Helpers ─────────────────────────────────────────────────────────────
+function e(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+// ─── Init ─────────────────────────────────────────────────────────────────
+renderLogin();
+document.getElementById('f-date') && (document.getElementById('f-date').value=new Date().toISOString().split('T')[0]);
+</script>
+</body>
+</html>
